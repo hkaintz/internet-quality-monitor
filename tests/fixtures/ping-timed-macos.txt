@@ -1,0 +1,19 @@
+PING 1.1.1.1 (1.1.1.1): 56 data bytes
+09:46:46.700000 64 bytes to 1.1.1.1: icmp_seq=0
+09:46:46.748000 64 bytes from 1.1.1.1: icmp_seq=0 ttl=58 time=48.000 ms
+09:46:47.700000 64 bytes to 1.1.1.1: icmp_seq=1
+Request timeout for icmp_seq 1
+09:46:48.700000 64 bytes to 1.1.1.1: icmp_seq=2
+09:46:48.730000 64 bytes from 1.1.1.1: icmp_seq=2 ttl=58 time=30.000 ms
+09:46:49.080000 64 bytes from 1.1.1.1: icmp_seq=1 ttl=58 time=1380.000 ms
+09:46:49.081000 64 bytes from 1.1.1.1: icmp_seq=1 ttl=58 time=1381.000 ms (DUP!)
+09:46:49.700000 64 bytes to 1.1.1.1: icmp_seq=3
+09:46:50.200859 64 bytes from 1.1.1.1: icmp_seq=3 ttl=58 time=500.859 ms
+09:46:50.700000 64 bytes to 1.1.1.1: icmp_seq=4
+Request timeout for icmp_seq 4
+09:46:51.700000 64 bytes to 1.1.1.1: icmp_seq=5
+09:46:51.724000 64 bytes from 1.1.1.1: icmp_seq=5 ttl=58 time=24.000 ms
+09:46:53.010000 64 bytes from 1.1.1.1: icmp_seq=4 ttl=58 time=2310.000 ms
+
+--- 1.1.1.1 ping statistics ---
+6 packets transmitted, 6 packets received, +1 duplicates, 0.0% packet loss

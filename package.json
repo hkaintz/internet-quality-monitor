@@ -1,0 +1,32 @@
+{
+  "name": "internet-quality-monitor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local macOS internet provider quality measurements",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc",
+    "check": "tsc --noEmit",
+    "start": "npm run build && node dist/src/index.js",
+    "measure": "npm run build --silent && node dist/src/cli.js measure",
+    "servers": "npm run build --silent && node dist/src/cli.js servers",
+    "doctor": "npm run build --silent && node dist/src/cli.js doctor",
+    "test": "npm run build --silent && node --test dist/tests/*.test.js",
+    "smoke": "npm run build --silent && node dist/src/cli.js measure --provider magenta --tariff 100/20 --idle-seconds 5 --cooldown-seconds 1",
+    "wifi:build": "node scripts/wifi-helper.mjs build",
+    "wifi:setup": "node scripts/wifi-helper.mjs setup"
+  },
+  "dependencies": {
+    "csv-parse": "^7.0.3",
+    "express": "^5.1.0",
+    "read-excel-file": "^9.3.20"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.0"
+  }
+}

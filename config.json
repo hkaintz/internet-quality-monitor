@@ -1,0 +1,49 @@
+{
+  "port": 3000,
+  "providers": {
+    "magenta": {
+      "label": "Magenta",
+      "downloadMbps": 100,
+      "uploadMbps": 20,
+      "expectedSsids": []
+    },
+    "drei": {
+      "label": "Drei",
+      "downloadMbps": 150,
+      "uploadMbps": 30,
+      "expectedSsids": []
+    },
+    "a1": {
+      "label": "A1",
+      "downloadMbps": null,
+      "uploadMbps": null,
+      "expectedSsids": []
+    }
+  },
+  "speedtest": {
+    "serverId": null,
+    "timeoutSeconds": 120
+  },
+  "ping": {
+    "idleDurationSeconds": 60,
+    "intervalSeconds": 1,
+    "responseTimeoutMs": 2000,
+    "targets": [
+      {
+        "id": "cloudflare",
+        "host": "1.1.1.1"
+      },
+      {
+        "id": "google",
+        "host": "8.8.8.8"
+      }
+    ]
+  },
+  "networkQuality": {
+    "timeoutSeconds": 120
+  },
+  "cooldownSeconds": 10,
+  "locale": "de-AT",
+  "timezone": "Europe/Vienna",
+  "measurementsDirectory": "measurements"
+}

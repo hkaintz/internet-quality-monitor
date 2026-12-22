@@ -1,0 +1,41 @@
+{
+  "type": "result",
+  "ping": {
+    "jitter": 5.366,
+    "latency": 20.927,
+    "low": 18.958,
+    "high": 38.317
+  },
+  "download": {
+    "bandwidth": 10742501,
+    "bytes": 110647704,
+    "elapsed": 10716,
+    "latency": {
+      "iqm": 252.144,
+      "low": 30.309,
+      "high": 917.316,
+      "jitter": 74.094
+    }
+  },
+  "upload": {
+    "bandwidth": 2598519,
+    "bytes": 34652852,
+    "elapsed": 14988,
+    "latency": {
+      "iqm": 47.225,
+      "low": 15.383,
+      "high": 1609.903,
+      "jitter": 30.992
+    }
+  },
+  "packetLoss": 0,
+  "server": {
+    "id": 73500,
+    "host": "speedtest2.power-speed.at",
+    "port": 8080,
+    "name": "Energie AG",
+    "location": "Linz",
+    "country": "Austria",
+    "ip": "2a03:c100:2:1::254"
+  }
+}

@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Internet Quality Monitor</title>
+    <link rel="stylesheet" href="/styles.css" />
+    <script src="/monitor.js" defer></script>
+    <script src="/parallel.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <span class="brand-icon" aria-hidden="true">↗</span>
+          <div>
+            <h1>Internet Quality Monitor</h1>
+            <p>Measure the connection. Compare what matters.</p>
+          </div>
+        </div>
+        <span class="local-label"><i></i> Local · macOS</span>
+      </header>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <section class="panel config-panel" aria-labelledby="config-title">
+        <div class="section-heading">
+          <h2 id="config-title">Measurement setup</h2>
+          <button id="refresh" class="text-button">Refresh network</button>
+        </div>
+        <div id="default-network-setup">
+        <div class="setup-grid">
+          <fieldset>
+            <legend>Internet provider</legend>
+            <div class="segmented" id="providers">
+              <button data-provider="magenta" aria-pressed="true">
+                Magenta</button
+              ><button data-provider="drei" aria-pressed="false">Drei</button
+              ><button data-provider="a1" aria-pressed="false">A1</button>
+            </div>
+          </fieldset>
+          <div>
+            <span class="field-label">Tariff capacity</span>
+            <div class="tariff">
+              <label
+                >Download<input
+                  id="download"
+                  type="number"
+                  min="0.01"
+                  max="100000"
+                  step="any"
+                  placeholder="—"
+                /><span>Mbps</span></label
+              ><span class="slash">/</span
+              ><label
+                >Upload<input
+                  id="upload"
+                  type="number"
+                  min="0.01"
+                  max="100000"
+                  step="any"
+                  placeholder="—"
+                /><span>Mbps</span></label
+              >
+            </div>
+          </div>
+        </div>
+        <dl id="network" class="network-grid">
+          <div>
+            <dt>Network</dt>
+            <dd>Detecting…</dd>
+          </div>
+        </dl>
+        <details id="server-setup">
+          <summary>
+            Ookla server configuration
+            <span id="server-summary">Not configured</span>
+          </summary>
+          <p>
+            Use one nearby server for every provider. Listing servers does not
+            run a bandwidth test. Review Ookla’s license and GDPR prompts
+            yourself with <code>speedtest</code> (without
+            <code>--servers</code>) in Terminal first. Listing servers alone
+            does not initialize consent.
+          </p>
+          <div class="server-controls">
+            <button id="list-servers" class="secondary">
+              List available servers</button
+            ><label
+              >Server ID
+              <input
+                id="server-id"
+                type="number"
+                min="1"
+                step="1"
+                placeholder="e.g. ID from list" /></label
+            ><button id="save-server" class="secondary">Save server</button>
+          </div>
+          <pre id="server-list" hidden></pre>
+        </details>
+        <div id="tool-issues" class="warning" hidden></div>
+        <div id="ssid-warning" class="warning" hidden></div>
+        </div>
+        <div class="history-actions">
+          <label
+            >Measurement mode
+            <select id="measurement-mode">
+              <option value="quality-test">Quality Test</option>
+              <option value="latency-monitor">Long-term Latency Monitor</option>
+              <option value="parallel-monitor">Parallel Monitoring</option>
+            </select>
+          </label>
+        </div>
+        <div id="monitor-config" class="history-actions" hidden>
+          <label
+            >Duration
+            <select id="monitor-duration">
+              <option value="5">5 minutes</option>
+              <option value="15">15 minutes</option>
+              <option value="30" selected>30 minutes</option>
+              <option value="60">60 minutes</option>
+              <option value="120">120 minutes</option>
+              <option value="">Until manually stopped</option>
+            </select></label
+          >
+          <label
+            >Ping interval
+            <select id="monitor-interval">
+              <option value="1">1 second</option>
+              <option value="2">2 seconds</option>
+              <option value="5">5 seconds</option>
+              <option value="10">10 seconds</option>
+            </select></label
+          >
+          <label
+            >Initial activity
+            <select id="monitor-initial-activity"></select
+          ></label>
+          <label
+            >Note <input id="monitor-note" type="text" maxlength="2000"
+          /></label>
+        </div>
+        <div id="measurement-start-row" class="start-row">
+          <p>
+            Switch to the desired router first. Other devices and background
+            downloads can affect your results. Tests may use significant data.
+          </p>
+          <button id="monitor-start" class="primary" hidden>
+            Start monitoring
+          </button>
+          <button id="start" class="primary">
+            Start measurement <span aria-hidden="true">→</span></button
+          ><button id="test-all" class="secondary">Test all</button
+          ><button id="cancel" class="danger" hidden>Cancel measurement</button>
+        </div>
+        <p id="batch-status" role="status" hidden></p>
+      </section>
+      <section
+        id="quality-progress"
+        class="panel"
+        aria-labelledby="progress-title"
+      >
+        <div class="section-heading">
+          <h2 id="progress-title">Measurement progress</h2>
+          <div class="timing">
+            <span id="state-badge" class="badge">Ready</span
+            ><span id="elapsed">Total 0:00 · Phase 0:00</span>
+          </div>
+        </div>
+        <ol id="phases" class="phases"></ol>
+        <div id="live" class="live" aria-live="polite">
+          Ready when you are. Measurements run in sequence to avoid
+          interference.
+        </div>
+        <div
+          id="live-speeds"
+          class="live-speeds"
+          aria-live="polite"
+          hidden
+        ></div>
+      </section>
+      <section id="results" aria-labelledby="results-title">
+        <div class="section-heading results-heading">
+          <div>
+            <h2 id="results-title">Connection quality</h2>
+            <p id="result-meta">Your results will appear here.</p>
+          </div>
+          <div class="export-actions">
+            <button id="copy-row" class="secondary" disabled>
+              Copy Excel row</button
+            ><button id="copy-headers" class="secondary">
+              Copy Excel headers</button
+            ><button id="copy-json" class="secondary" disabled>
+              Copy raw JSON</button
+            ><button id="copy-incomplete" class="danger" hidden>
+              Export incomplete row…
+            </button>
+          </div>
+        </div>
+        <div id="kpis" class="kpis"></div>
+        <section class="panel chart-panel">
+          <div class="section-heading">
+            <div>
+              <h3>Latency over time</h3>
+              <p>Individual ICMP responses · missing replies appear as gaps</p>
+            </div>
+            <div class="legend">
+              <span class="router">Router</span
+              ><span class="cloudflare">Cloudflare</span
+              ><span class="google">Google</span><span>— Idle</span
+              ><span>┄ Loaded</span>
+            </div>
+          </div>
+          <svg
+            id="latency-chart"
+            viewBox="0 0 1000 220"
+            role="img"
+            aria-label="Ping latency over time"
+          >
+            <text x="500" y="110" text-anchor="middle">
+              No ping samples yet
+            </text>
+          </svg>
+          <p id="chart-timing" class="chart-note"></p>
+        </section>
+        <div id="details" class="details"></div>
+      </section>
+      <section
+        id="monitor-panel"
+        class="panel"
+        aria-labelledby="monitor-title"
+        hidden
+      >
+        <div class="section-heading">
+          <h2 id="monitor-title">Long-term Latency Monitor</h2>
+          <span id="monitor-status" class="badge"></span>
+        </div>
+        <p id="monitor-summary"></p>
+        <p id="monitor-context"></p>
+        <div id="monitor-controls" class="history-actions">
+          <button id="monitor-mark" class="primary">
+            Mark connection issue
+          </button>
+          <label
+            >Current activity
+            <select id="monitor-current-activity"></select
+          ></label>
+          <button id="monitor-stop" class="secondary">Stop &amp; Save</button>
+          <button id="monitor-cancel" class="danger">Cancel monitoring</button>
+        </div>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Target</th>
+                <th>Latest ms</th>
+                <th>Min ms</th>
+                <th>Avg ms</th>
+                <th>Median ms</th>
+                <th>P95 ms</th>
+                <th>P99 ms</th>
+                <th>Max ms</th>
+                <th>SD ms</th>
+                <th>Sent</th>
+                <th>Received</th>
+                <th>Loss %</th>
+              </tr>
+            </thead>
+            <tbody id="monitor-stats"></tbody>
+          </table>
+        </div>
+        <div class="section-heading">
+          <h3>Latency over time</h3>
+          <label
+            >Range
+            <select id="monitor-range">
+              <option value="60">Last 1 minute</option>
+              <option value="300">Last 5 minutes</option>
+              <option value="900">Last 15 minutes</option>
+              <option value="1800">Last 30 minutes</option>
+              <option value="0">Entire measurement</option>
+            </select></label
+          >
+        </div>
+        <div class="legend">
+          <span class="router">Router</span
+          ><span class="cloudflare">Cloudflare</span>
+          <span class="google">Google</span><span>× Packet loss</span
+          ><span>◆ Connection issue</span>
+        </div>
+        <svg
+          id="monitor-chart"
+          viewBox="0 0 1000 220"
+          role="group"
+          aria-label="Latency and connection issue timeline"
+        ></svg>
+        <p id="monitor-chart-note" class="chart-note"></p>
+        <div class="monitor-details">
+          <details open>
+            <summary>Connection issues</summary>
+            <ul id="monitor-issues"></ul>
+          </details>
+          <details>
+            <summary>Activity changes</summary>
+            <ul id="monitor-activities"></ul>
+          </details>
+          <details>
+            <summary>Network events and warnings</summary>
+            <ul id="monitor-events"></ul>
+          </details>
+        </div>
+      </section>
+      <section id="parallel-panel" class="panel" aria-labelledby="parallel-title" hidden>
+        <h2 id="parallel-title">Parallel Monitoring</h2>
+        <div class="history-actions">
+          <button id="parallel-discover" class="secondary">Refresh interfaces</button>
+          <button id="parallel-add" class="secondary">Add session</button>
+          <button id="parallel-start" class="primary">Start configured sessions</button>
+          <button id="parallel-stop" class="secondary">Stop all &amp; save</button>
+          <button id="parallel-current" class="secondary" hidden>Return to current comparison</button>
+        </div>
+        <p id="parallel-message" role="status"></p>
+        <details id="parallel-interfaces">
+          <summary>Detected interfaces</summary>
+          <ul id="parallel-interface-list"></ul>
+        </details>
+        <div id="parallel-forms" class="parallel-grid"></div>
+        <div id="parallel-sessions" class="parallel-grid"></div>
+        <div id="parallel-comparison" hidden>
+          <h3>Provider comparison</h3>
+          <div class="history-actions">
+            <label><input id="parallel-overlap" type="checkbox" /> Overlapping time only</label>
+            <label>Chart range
+              <select id="parallel-range">
+                <option value="300">Last 5 minutes</option>
+                <option value="1800" selected>Last 30 minutes</option>
+                <option value="0">Full comparison</option>
+              </select>
+            </label>
+            <a id="parallel-export">Export saved group as JSON</a>
+          </div>
+          <p>Wi-Fi, mesh and wired connections can have different local latency. Availability uses ICMP observations. Gray represents insufficient data.</p>
+          <div id="parallel-filters" class="history-actions"></div>
+          <svg id="parallel-chart" class="parallel-chart" viewBox="0 0 1000 260" role="img" aria-label="Latency and events on a shared absolute time axis"></svg>
+          <svg id="parallel-timeline" class="parallel-chart" role="img" aria-label="Availability timeline"></svg>
+          <p id="parallel-chart-note" class="chart-note"></p>
+          <div class="table-scroll">
+            <table>
+              <thead><tr>
+                <th scope="col">Session</th><th scope="col">External target</th>
+                <th scope="col">Median (ms)</th><th scope="col">P95 (ms)</th><th scope="col">P99 (ms)</th>
+                <th scope="col">Loss %</th><th scope="col">Spikes &gt; 50 ms</th>
+                <th scope="col">Outages</th><th scope="col">Outage time</th><th scope="col">Longest</th>
+                <th scope="col">Availability</th><th scope="col">Uncertain time</th>
+                <th scope="col">Concurrent</th><th scope="col">Exclusive</th>
+              </tr></thead>
+              <tbody id="parallel-stats"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+      <dialog id="parallel-issue-dialog">
+        <h2>Connection issue</h2>
+        <form id="parallel-issue-form">
+          <label>Category <select id="parallel-issue-category"></select></label>
+          <label>Note <input id="parallel-issue-note" maxlength="2000" /></label>
+          <div class="history-actions">
+            <button type="submit" class="primary">Save</button>
+            <button type="button" class="secondary" id="parallel-issue-close">Close</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="monitor-issue-dialog" aria-labelledby="monitor-issue-title">
+        <h2 id="monitor-issue-title">Connection issue</h2>
+        <p id="monitor-issue-meta"></p>
+        <div class="history-actions">
+          <label
+            >Category
+            <select id="monitor-issue-category"></select
+          ></label>
+          <label
+            >Note <input id="monitor-issue-note" type="text" maxlength="2000"
+          /></label>
+          <button id="monitor-issue-save" class="primary">
+            Save annotation
+          </button>
+          <button id="monitor-issue-close" class="secondary">Close</button>
+        </div>
+        <p>Ping samples within 10 seconds on either side of the marker.</p>
+        <div class="table-scroll monitor-issue-samples">
+          <table>
+            <thead>
+              <tr>
+                <th>Offset seconds</th>
+                <th>Target</th>
+                <th>Sequence</th>
+                <th>RTT ms</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody id="monitor-issue-samples"></tbody>
+          </table>
+        </div>
+      </dialog>
+      <section class="panel" aria-labelledby="history-title">
+        <div class="section-heading">
+          <h2 id="history-title">Measurement history</h2>
+          <button type="button" class="secondary" id="import-open">
+            Import measurements
+          </button>
+        </div>
+        <div class="history-actions">
+          <label
+            >Provider
+            <select id="history-provider">
+              <option value="">All providers</option>
+              <option value="magenta">Magenta</option>
+              <option value="drei">Drei</option>
+              <option value="a1">A1</option>
+            </select></label
+          >
+          <label
+            >Tariff
+            <select id="history-tariff">
+              <option value="">All tariffs</option>
+            </select></label
+          >
+          <label
+            >Status
+            <select id="history-status">
+              <option value="">All statuses</option>
+              <option>successful</option>
+              <option>incomplete</option>
+              <option>failed</option>
+              <option>cancelled</option>
+              <option>invalid</option>
+              <option>interrupted</option>
+            </select></label
+          >
+          <label
+            >Date
+            <select id="history-date">
+              <option value="">All dates</option>
+              <option value="today">Today</option>
+            </select></label
+          >
+          <label>
+            From time (Vienna)
+            <input id="history-fromTime" type="time" />
+          </label>
+        </div>
+        <div class="history-actions">
+          <label
+            >Measurement type
+            <select id="history-type">
+              <option value="">All</option>
+              <option value="quality-test">Quality Test</option>
+              <option value="latency-monitor">Latency Monitor</option>
+            </select></label
+          >
+          <a id="download-all-json" href="/api/history/download/json"
+            >Export all as JSON</a
+          >
+          <a id="download-all-csv" href="/api/history/download/csv"
+            >Export all quality tests as CSV</a
+          >
+          <a id="download-filtered-json" href="/api/history/download/json"
+            >Export filtered as JSON</a
+          >
+          <a id="download-filtered-csv" href="/api/history/download/csv"
+            >Export filtered quality tests as CSV</a
+          >
+        </div>
+        <div class="history-actions">
+          <a href="/api/history/download/latency-csv"
+            >Export all latency sessions as CSV</a
+          >
+          <a
+            id="download-filtered-latency"
+            href="/api/history/download/latency-csv"
+            >Export filtered latency sessions as CSV</a
+          >
+        </div>
+        <p id="history-message" role="status"></p>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Date and time</th>
+                <th>Provider</th>
+                <th>Tariff Mbps</th>
+                <th>Status</th>
+                <th>Type</th>
+                <th>Duration</th>
+                <th>Activity</th>
+                <th>Down Mbps</th>
+                <th>Up Mbps</th>
+                <th>CF median ms</th>
+                <th>CF P95 ms</th>
+                <th>CF P99 ms</th>
+                <th>CF loaded P95 ms</th>
+                <th>CF loss %</th>
+                <th>CF spikes &gt;50 ms</th>
+                <th>Issues</th>
+                <th>Apple RPM</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <dialog id="history-import" aria-labelledby="import-title">
+        <h2 id="import-title">Import measurements</h2>
+        <p>
+          Choose an Excel, CSV, TSV or JSON file, or paste tab-separated rows
+          with headers.
+        </p>
+        <label
+          >File
+          <input type="file" id="import-file" accept=".xlsx,.csv,.tsv,.json"
+        /></label>
+        <label class="import-sheet-label" hidden
+          >Worksheet
+          <select id="import-sheet"></select
+        ></label>
+        <label for="import-text">Pasted Excel rows</label>
+        <textarea id="import-text" rows="5"></textarea>
+        <p id="import-message" role="status"></p>
+        <div class="table-scroll import-preview">
+          <table>
+            <thead>
+              <tr>
+                <th>Result</th>
+                <th>Provider</th>
+                <th>Tariff</th>
+                <th>Original date and time</th>
+                <th>Down Mbps</th>
+                <th>Up Mbps</th>
+                <th>Warning</th>
+              </tr>
+            </thead>
+            <tbody id="import-rows"></tbody>
+          </table>
+        </div>
+        <div class="history-actions">
+          <button type="button" id="import-preview" class="secondary">
+            Preview import
+          </button>
+          <button type="button" id="import-confirm" class="primary" disabled>
+            Confirm import
+          </button>
+          <button type="button" id="import-cancel" class="secondary">
+            Cancel
+          </button>
+        </div>
+      </dialog>
+      <footer>
+        Measurement history is stored on this Mac.
+        <span>ICMP · Ookla Speedtest · Apple networkQuality</span>
+      </footer>
+    </main>
+    <dialog id="clipboard-fallback">
+      <form method="dialog">
+        <h2>Copy manually</h2>
+        <p id="fallback-reason">Select the text below, then press ⌘C.</p>
+        <textarea
+          id="fallback-text"
+          rows="8"
+          spellcheck="false"
+          aria-label="Export text"
+          readonly
+        ></textarea
+        ><button class="primary">Done</button>
+      </form>
+    </dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

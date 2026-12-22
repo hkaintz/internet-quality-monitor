@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.DS_Store
+*.tmp
+
+# Local measurement storage and history downloads saved at the repo root.
+/measurements/
+/measurement-history.json
+/measurement-history.csv
+/measurement-history ([0-9]*).json
+/measurement-history ([0-9]*).csv
+.import-*
+.export-*
+/config.local.json
+/measurement-history-latency.csv
+/measurement-history-latency ([0-9]*).csv
+/measurement-*-????-??-??T??-??-??.???Z*.json

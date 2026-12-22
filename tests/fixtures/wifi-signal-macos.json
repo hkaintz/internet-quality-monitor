@@ -1,0 +1,18 @@
+{
+  "SPAirPortDataType": [
+    {
+      "spairport_airport_interfaces": [
+        {
+          "_name": "en0",
+          "spairport_current_network_information": {
+            "spairport_signal_noise": "-55 dBm / -92 dBm"
+          }
+        },
+        {
+          "_name": "awdl0",
+          "spairport_current_network_information": {}
+        }
+      ]
+    }
+  ]
+}
